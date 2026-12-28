@@ -22,12 +22,15 @@ JDK_VERSIONS=(17 21)
 
 # GitHub-hosted runners pre-install Temurin JDKs at /usr/lib/jvm/.
 # The ORT container only mounts $HOME, so copy them into $HOME first.
+# -L copies the files behind symlinks: the CA certificates are a link into
+# /etc/ssl, which is broken in the container, and every HTTPS request of
+# Gradle would fail.
 
 mkdir -p "$HOME/.jdks"
 JDK_PATHS=""
 for version in "${JDK_VERSIONS[@]}"; do
   target="$HOME/.jdks/temurin-$version"
-  cp -a "/usr/lib/jvm/temurin-$version-jdk-amd64" "$target"
+  cp -aL "/usr/lib/jvm/temurin-$version-jdk-amd64" "$target"
   JDK_PATHS="${JDK_PATHS:+$JDK_PATHS,}$target"
 done
 
@@ -42,3 +45,5 @@ EOF
 
 echo "Gradle toolchain config:"
 cat "$HOME/.gradle/gradle.properties"
+
+ls -l /usr/lib/jvm/temurin-21-jdk-amd64/lib/security/cacerts "$HOME/.jdks/temurin-21/lib/security/cacerts" # TEST ONLY
